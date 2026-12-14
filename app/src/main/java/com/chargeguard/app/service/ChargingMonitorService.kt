@@ -10,6 +10,7 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.chargeguard.app.MainActivity
 import com.chargeguard.app.alerts.BatteryAlertManager
+import com.chargeguard.app.data.ChargeGuardPrefs
 import com.chargeguard.app.monitor.BatteryMonitor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,6 +27,7 @@ class ChargingMonitorService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var batteryMonitor: BatteryMonitor
     private lateinit var alertManager: BatteryAlertManager
+    private lateinit var prefs: ChargeGuardPrefs
 
     private var overheatEnabled = true
     private var overheatSoundEnabled = true
@@ -35,6 +37,12 @@ class ChargingMonitorService : Service() {
     override fun onCreate() {
         super.onCreate()
         createServiceChannel()
+        prefs = ChargeGuardPrefs(this)
+        overheatEnabled = prefs.overheatEnabled
+        overheatSoundEnabled = prefs.overheatSoundEnabled
+        chargeLimitEnabled = prefs.chargeLimitEnabled
+        targetLimitPercent = prefs.targetLimitPercent
+
         batteryMonitor = BatteryMonitor(this)
         alertManager = BatteryAlertManager(this)
         batteryMonitor.start()

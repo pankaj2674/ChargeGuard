@@ -51,6 +51,8 @@ object SafeOptimizer {
     fun openLocationSettings(context: Context) = startSettingsIntent(context, Settings.ACTION_LOCATION_SOURCE_SETTINGS)
     fun openSyncSettings(context: Context) = startSettingsIntent(context, Settings.ACTION_SYNC_SETTINGS)
     fun openDisplaySettings(context: Context) = startSettingsIntent(context, Settings.ACTION_DISPLAY_SETTINGS)
+    fun openBatteryOptimizationSettings(context: Context) =
+        startSettingsIntent(context, Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
 
     private fun startSettingsIntent(context: Context, action: String) {
         val intent = Intent(action).apply {

@@ -96,6 +96,13 @@ fun LiveChargingDashboardCard(state: BatteryState) {
                             fontSize = 13.sp,
                             color = accentColor
                         )
+                        if (state.isCharging) {
+                            Text(
+                                text = formatEstimatedTime(state.estimatedChargeTimeMinutes),
+                                fontSize = 12.sp,
+                                color = TextSecondary
+                            )
+                        }
                     }
                 }
 
@@ -297,6 +304,7 @@ fun BatterySafetyAlertsCard(
     onTargetLimitChange: (Int) -> Unit,
     backgroundMonitorEnabled: Boolean,
     onBackgroundMonitorToggle: (Boolean) -> Unit,
+    onOpenBatteryOptimization: () -> Unit,
     isAlarmPlaying: Boolean,
     onStopAlarm: () -> Unit
 ) {
@@ -438,6 +446,33 @@ fun BatterySafetyAlertsCard(
                     onCheckedChange = onBackgroundMonitorToggle
                 )
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedButton(
+                onClick = onOpenBatteryOptimization,
+                modifier = Modifier.fillMaxWidth(),
+                border = BorderStroke(1.dp, AmoledSurfaceVariant),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(
+                    text = "Keep Alive (Battery Settings)",
+                    fontSize = 12.sp,
+                    color = ChargeBlue
+                )
+            }
         }
+    }
+}
+
+private fun formatEstimatedTime(minutes: Long?): String {
+    if (minutes == null) return "Full in: Calculating..."
+    if (minutes <= 0L) return "Almost full"
+    val hours = minutes / 60
+    val mins = minutes % 60
+    return if (hours > 0) {
+        "Full in ~${hours}h ${mins}m"
+    } else {
+        "Full in ~${mins}m"
     }
 }

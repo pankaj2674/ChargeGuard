@@ -33,7 +33,8 @@ data class BatteryState(
     val powerWatts: Float = 0f,
     val temperatureCelsius: Float = 0f,
     val health: BatteryHealthStatus = BatteryHealthStatus.UNKNOWN,
-    val technology: String = "Unknown"
+    val technology: String = "Unknown",
+    val estimatedChargeTimeMinutes: Long? = null
 ) {
     val isCharging: Boolean
         get() = status == ChargingStatus.CHARGING

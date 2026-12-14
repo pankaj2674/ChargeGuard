@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import com.chargeguard.app.model.BatteryHealthStatus
@@ -96,6 +97,11 @@ class BatteryMonitor(private val context: Context) {
 
         val currentMa = readNormalizedCurrentMa(isCharging = status == ChargingStatus.CHARGING)
         val powerWatts = voltageVolts * (currentMa / 1000f)
+        val estimatedMinutes = if (status == ChargingStatus.CHARGING) {
+            estimateChargeTimeMinutes(percentage, currentMa)
+        } else {
+            null
+        }
 
         _state.value = BatteryState(
             percentage = percentage,
@@ -106,7 +112,8 @@ class BatteryMonitor(private val context: Context) {
             powerWatts = powerWatts,
             temperatureCelsius = temperatureCelsius,
             health = health,
-            technology = technology
+            technology = technology,
+            estimatedChargeTimeMinutes = estimatedMinutes
         )
     }
 
@@ -126,6 +133,22 @@ class BatteryMonitor(private val context: Context) {
         }
 
         return if (isCharging) abs(normalizedMa) else normalizedMa
+    }
+
+    private fun estimateChargeTimeMinutes(percentage: Int, currentMa: Float): Long? {
+        if (percentage >= 100) return 0L
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val remainingMs = batteryManager.computeChargeTimeRemaining()
+            if (remainingMs > 0) {
+                return (remainingMs / 60_000L).coerceAtLeast(1L)
+            }
+        }
+
+        if (currentMa <= 50f) return null
+        val remainingMah = ((100 - percentage) / 100f) * TYPICAL_CAPACITY_MAH
+        val hours = remainingMah / currentMa
+        return (hours * 60f).toLong().coerceAtLeast(1L)
     }
 
     private fun mapStatus(status: Int): ChargingStatus = when (status) {
@@ -154,5 +177,6 @@ class BatteryMonitor(private val context: Context) {
 
     companion object {
         private const val REFRESH_INTERVAL_MS = 1500L
+        private const val TYPICAL_CAPACITY_MAH = 5000f
     }
 }
