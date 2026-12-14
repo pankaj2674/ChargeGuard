@@ -36,6 +36,7 @@ class ChargingMonitorService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        isRunning = true
         createServiceChannel()
         prefs = ChargeGuardPrefs(this)
         overheatEnabled = prefs.overheatEnabled
@@ -87,11 +88,29 @@ class ChargingMonitorService : Service() {
         return START_STICKY
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        if (::prefs.isInitialized && prefs.backgroundMonitorEnabled) {
+            sendRestartBroadcast()
+        }
+    }
+
     override fun onDestroy() {
+        isRunning = false
         batteryMonitor.stop()
         alertManager.stopAlarm()
         serviceScope.cancel()
+        if (::prefs.isInitialized && prefs.backgroundMonitorEnabled) {
+            sendRestartBroadcast()
+        }
         super.onDestroy()
+    }
+
+    private fun sendRestartBroadcast() {
+        val restartIntent = Intent(this, MonitorRestartReceiver::class.java).apply {
+            action = MonitorRestartReceiver.ACTION_RESTART_MONITOR
+        }
+        sendBroadcast(restartIntent)
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -109,6 +128,10 @@ class ChargingMonitorService : Service() {
     }
 
     companion object {
+        @Volatile
+        var isRunning: Boolean = false
+            private set
+
         const val EXTRA_OVERHEAT_ENABLED = "overheat_enabled"
         const val EXTRA_OVERHEAT_SOUND = "overheat_sound"
         const val EXTRA_CHARGE_LIMIT_ENABLED = "charge_limit_enabled"

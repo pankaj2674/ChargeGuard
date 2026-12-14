@@ -38,6 +38,7 @@ import com.chargeguard.app.data.ChargeGuardPrefs
 import com.chargeguard.app.monitor.BatteryMonitor
 import com.chargeguard.app.optimizer.SafeOptimizer
 import com.chargeguard.app.service.ChargingMonitorService
+import com.chargeguard.app.service.MonitorWatchdogWorker
 import com.chargeguard.app.ui.components.BatterySafetyAlertsCard
 import com.chargeguard.app.ui.components.LiveChargingDashboardCard
 import com.chargeguard.app.ui.components.OptimizeForChargingCard
@@ -256,7 +257,9 @@ class MainActivity : ComponentActivity() {
         }
         if (enabled) {
             ContextCompat.startForegroundService(this, serviceIntent)
+            MonitorWatchdogWorker.schedule(this)
         } else {
+            MonitorWatchdogWorker.cancel(this)
             stopService(serviceIntent)
         }
     }
