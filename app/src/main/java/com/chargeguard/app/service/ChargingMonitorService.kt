@@ -1,5 +1,6 @@
 package com.chargeguard.app.service
 
+import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -7,6 +8,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.os.IBinder
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import com.chargeguard.app.MainActivity
 import com.chargeguard.app.alerts.BatteryAlertManager
@@ -111,6 +113,19 @@ class ChargingMonitorService : Service() {
             action = MonitorRestartReceiver.ACTION_RESTART_MONITOR
         }
         sendBroadcast(restartIntent)
+
+        val pendingIntent = PendingIntent.getBroadcast(
+            this,
+            RESTART_ALARM_REQUEST_CODE,
+            restartIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        alarmManager.setAndAllowWhileIdle(
+            AlarmManager.ELAPSED_REALTIME_WAKEUP,
+            SystemClock.elapsedRealtime() + RESTART_DELAY_MS,
+            pendingIntent
+        )
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -139,5 +154,7 @@ class ChargingMonitorService : Service() {
 
         private const val CHANNEL_ID = "chargeguard_monitor_service"
         private const val NOTIFICATION_ID = 2001
+        private const val RESTART_ALARM_REQUEST_CODE = 2002
+        private const val RESTART_DELAY_MS = 5_000L
     }
 }
