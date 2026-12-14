@@ -1,5 +1,4 @@
 <resources>
     <string name="app_name">ChargeGuard</string>
     <string name="app_subtitle">Charging Monitor &amp; Optimizer</string>
-    <string name="accessibility_service_description">Automates Force Stop on selected apps to reduce background battery drain while charging.</string>
 </resources>

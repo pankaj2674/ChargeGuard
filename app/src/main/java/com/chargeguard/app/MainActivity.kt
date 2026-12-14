@@ -19,10 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
-import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,7 +38,6 @@ import com.chargeguard.app.data.ChargeGuardPrefs
 import com.chargeguard.app.monitor.BatteryMonitor
 import com.chargeguard.app.optimizer.SafeOptimizer
 import com.chargeguard.app.service.ChargingMonitorService
-import com.chargeguard.app.ui.components.AppFreezeScreen
 import com.chargeguard.app.ui.components.BatterySafetyAlertsCard
 import com.chargeguard.app.ui.components.LiveChargingDashboardCard
 import com.chargeguard.app.ui.components.OptimizeForChargingCard
@@ -126,7 +121,6 @@ class MainActivity : ComponentActivity() {
     private fun ChargeGuardScreen() {
         val batteryState by batteryMonitor.state.collectAsState()
 
-        var selectedTab by remember { mutableIntStateOf(0) }
         var overheatEnabled by remember { mutableStateOf(prefs.overheatEnabled) }
         var overheatSoundEnabled by remember { mutableStateOf(prefs.overheatSoundEnabled) }
         var chargeLimitEnabled by remember { mutableStateOf(prefs.chargeLimitEnabled) }
@@ -159,8 +153,13 @@ class MainActivity : ComponentActivity() {
                     .fillMaxSize()
                     .background(AmoledBlack)
                     .padding(innerPadding)
+                    .padding(horizontal = 16.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Column {
                     Text(
                         text = "ChargeGuard",
                         fontSize = 26.sp,
@@ -174,107 +173,70 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                TabRow(
-                    selectedTabIndex = selectedTab,
-                    containerColor = AmoledBlack,
-                    contentColor = ChargeGreen,
-                    indicator = { tabPositions ->
-                        TabRowDefaults.SecondaryIndicator(
-                            modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                            color = ChargeGreen
-                        )
-                    }
-                ) {
-                    Tab(
-                        selected = selectedTab == 0,
-                        onClick = { selectedTab = 0 },
-                        text = { Text("Dashboard") }
-                    )
-                    Tab(
-                        selected = selectedTab == 1,
-                        onClick = { selectedTab = 1 },
-                        text = { Text("App Freeze") }
-                    )
-                }
+                LiveChargingDashboardCard(state = batteryState)
 
-                Spacer(modifier = Modifier.height(12.dp))
+                OptimizeForChargingCard(
+                    canWriteSettings = SafeOptimizer.canWriteSettings(this@MainActivity),
+                    onReduceBrightness = {
+                        val applied = SafeOptimizer.reduceScreenBrightness(this@MainActivity)
+                        if (applied) {
+                            Toast.makeText(
+                                this@MainActivity,
+                                "Screen brightness reduced for cooler charging.",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    },
+                    onOpenWifi = { SafeOptimizer.openWifiSettings(this@MainActivity) },
+                    onOpenBluetooth = { SafeOptimizer.openBluetoothSettings(this@MainActivity) },
+                    onOpenLocation = { SafeOptimizer.openLocationSettings(this@MainActivity) },
+                    onOpenSync = { SafeOptimizer.openSyncSettings(this@MainActivity) }
+                )
 
-                if (selectedTab == 0) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 16.dp)
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        LiveChargingDashboardCard(state = batteryState)
-
-                        OptimizeForChargingCard(
-                            canWriteSettings = SafeOptimizer.canWriteSettings(this@MainActivity),
-                            onReduceBrightness = {
-                                val applied = SafeOptimizer.reduceScreenBrightness(this@MainActivity)
-                                if (applied) {
-                                    Toast.makeText(
-                                        this@MainActivity,
-                                        "Screen brightness reduced for cooler charging.",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                }
-                            },
-                            onOpenWifi = { SafeOptimizer.openWifiSettings(this@MainActivity) },
-                            onOpenBluetooth = { SafeOptimizer.openBluetoothSettings(this@MainActivity) },
-                            onOpenLocation = { SafeOptimizer.openLocationSettings(this@MainActivity) },
-                            onOpenSync = { SafeOptimizer.openSyncSettings(this@MainActivity) }
-                        )
-
-                        BatterySafetyAlertsCard(
+                BatterySafetyAlertsCard(
+                    overheatEnabled = overheatEnabled,
+                    onOverheatToggle = {
+                        overheatEnabled = it
+                        prefs.overheatEnabled = it
+                    },
+                    overheatSoundEnabled = overheatSoundEnabled,
+                    onOverheatSoundToggle = {
+                        overheatSoundEnabled = it
+                        prefs.overheatSoundEnabled = it
+                    },
+                    chargeLimitEnabled = chargeLimitEnabled,
+                    onChargeLimitToggle = {
+                        chargeLimitEnabled = it
+                        prefs.chargeLimitEnabled = it
+                    },
+                    targetLimitPercent = targetLimitPercent,
+                    onTargetLimitChange = {
+                        targetLimitPercent = it
+                        prefs.targetLimitPercent = it
+                    },
+                    backgroundMonitorEnabled = backgroundMonitorEnabled,
+                    onBackgroundMonitorToggle = { enabled ->
+                        backgroundMonitorEnabled = enabled
+                        prefs.backgroundMonitorEnabled = enabled
+                        toggleBackgroundService(
+                            enabled = enabled,
                             overheatEnabled = overheatEnabled,
-                            onOverheatToggle = {
-                                overheatEnabled = it
-                                prefs.overheatEnabled = it
-                            },
                             overheatSoundEnabled = overheatSoundEnabled,
-                            onOverheatSoundToggle = {
-                                overheatSoundEnabled = it
-                                prefs.overheatSoundEnabled = it
-                            },
                             chargeLimitEnabled = chargeLimitEnabled,
-                            onChargeLimitToggle = {
-                                chargeLimitEnabled = it
-                                prefs.chargeLimitEnabled = it
-                            },
-                            targetLimitPercent = targetLimitPercent,
-                            onTargetLimitChange = {
-                                targetLimitPercent = it
-                                prefs.targetLimitPercent = it
-                            },
-                            backgroundMonitorEnabled = backgroundMonitorEnabled,
-                            onBackgroundMonitorToggle = { enabled ->
-                                backgroundMonitorEnabled = enabled
-                                prefs.backgroundMonitorEnabled = enabled
-                                toggleBackgroundService(
-                                    enabled = enabled,
-                                    overheatEnabled = overheatEnabled,
-                                    overheatSoundEnabled = overheatSoundEnabled,
-                                    chargeLimitEnabled = chargeLimitEnabled,
-                                    targetLimitPercent = targetLimitPercent
-                                )
-                            },
-                            onOpenBatteryOptimization = {
-                                SafeOptimizer.openBatteryOptimizationSettings(this@MainActivity)
-                            },
-                            isAlarmPlaying = isAlarmPlaying,
-                            onStopAlarm = {
-                                alertManager.stopAlarm()
-                                isAlarmPlaying = false
-                            }
+                            targetLimitPercent = targetLimitPercent
                         )
-
-                        Spacer(modifier = Modifier.height(16.dp))
+                    },
+                    onOpenBatteryOptimization = {
+                        SafeOptimizer.openBatteryOptimizationSettings(this@MainActivity)
+                    },
+                    isAlarmPlaying = isAlarmPlaying,
+                    onStopAlarm = {
+                        alertManager.stopAlarm()
+                        isAlarmPlaying = false
                     }
-                } else {
-                    AppFreezeScreen(prefs = prefs)
-                }
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }

@@ -31,10 +31,6 @@ class ChargeGuardPrefs(context: Context) {
         get() = prefs.getBoolean(KEY_BACKGROUND_MONITOR, false)
         set(value) = prefs.edit().putBoolean(KEY_BACKGROUND_MONITOR, value).apply()
 
-    var freezeSelectedPackages: Set<String>
-        get() = prefs.getStringSet(KEY_FREEZE_PACKAGES, emptySet()) ?: emptySet()
-        set(value) = prefs.edit().putStringSet(KEY_FREEZE_PACKAGES, value).apply()
-
     companion object {
         private const val PREFS_NAME = "chargeguard_prefs"
         private const val KEY_OVERHEAT_ENABLED = "overheat_enabled"
@@ -42,6 +38,5 @@ class ChargeGuardPrefs(context: Context) {
         private const val KEY_CHARGE_LIMIT_ENABLED = "charge_limit_enabled"
         private const val KEY_TARGET_LIMIT = "target_limit"
         private const val KEY_BACKGROUND_MONITOR = "background_monitor"
-        private const val KEY_FREEZE_PACKAGES = "freeze_packages"
     }
 }
